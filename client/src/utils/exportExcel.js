@@ -1,4 +1,4 @@
-import { getCanonicalExamGrade, getCanonicalManualGrade, getCanonicalQuizGrade } from "./academicEngine";
+import { getCanonicalExamGrade, getCanonicalExamMakeupGrade, getCanonicalManualGrade, getCanonicalQuizGrade, getEffectiveExamGrade } from "./academicEngine";
 import ExcelJS from "exceljs";
 import { getMakeupOutcome } from "../../../shared/studentMakeups.mjs";
 import { getStudentDerechoStatus } from "./gradebookUtils";
@@ -413,7 +413,9 @@ export async function exportStyledExcel({
           fontColor = "FF94A3B8";
         }
       } else if (col.exam) {
-        cellValue = getCanonicalExamGrade(est, col.exam.examIndex, col.exam.examWeek) ?? "—";
+        const origGrade = getCanonicalExamGrade(est, col.exam.examIndex, col.exam.examWeek);
+        const makeupGrade = getCanonicalExamMakeupGrade(est, col.exam.examWeek);
+        cellValue = getEffectiveExamGrade(origGrade, makeupGrade) ?? "—";
         numFormat = "0.000";
         if (derecho.parcialesStatus[col.exam.parcialName]?.perdio || derecho.parcialesStatus[col.exam.parcialKey]?.perdio) {
           bg = "FFFEE2E2";

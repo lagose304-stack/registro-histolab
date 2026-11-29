@@ -42,7 +42,7 @@
 .partial-grades__grade { padding: .65rem; background: #f8f5fc; border: 1px solid #d4c6e1; border-radius: .65rem; }
 .partial-grades__grade input { min-height: 48px; text-align: center; font-size: 1.2rem; font-weight: 800; color: #5b3a7e; }
 .partial-grades__grade small { color: #5c6578; font-size: .75rem; font-weight: 400; }
-.partial-grades__save { position: sticky; bottom: 0; z-index: 1; display: grid; gap: .65rem; border-top: 3px solid #76549d; box-shadow: 0 -4px 14px #183c530b; padding-bottom: max(.85rem, env(safe-area-inset-bottom)); }
+.partial-grades__save { position: sticky; bottom: 0; z-index: 20; display: grid; gap: .65rem; border-top: 3px solid #76549d; box-shadow: 0 -4px 14px #183c530b; padding-bottom: max(.85rem, env(safe-area-inset-bottom)); }
 .partial-grades__save > div, .partial-grades__save > div > div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .partial-grades__save > div > p { font-size: .85rem; color: #4c6076; }
 .partial-grades__save .user-button--primary { background: #67448c; border-color: #67448c; }
@@ -59,4 +59,50 @@
 @media (max-width: 599px) {
   .partial-grades__save > div > div { width: 100%; }
   .partial-grades__save .user-button { flex: 1 1 auto; }
+}
+.partial-grades__tabs, .partial-grades__subtabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.partial-grades__tabs button, .partial-grades__subtabs button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  flex: 1 1 12rem; min-height: 44px; padding: .6rem .95rem;
+  border: 1px solid #b5c5d4; border-radius: .75rem; background: #fff;
+  color: #31485e; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+}
+.partial-grades__tabs button[aria-selected="true"] {
+  background: #67448c; border-color: #67448c; color: #fff;
+  box-shadow: 0 2px 8px #67448c2b;
+}
+.partial-grades__subtabs button { flex: 1 1 11rem; font-size: .85rem; }
+.partial-grades__subtabs button[aria-selected="true"] {
+  background: #ede6f5; border-color: #75529c; color: #573679;
+  box-shadow: inset 0 0 0 1px #75529c;
+}
+.partial-grades__makeup-banner {
+  display: flex; align-items: flex-start; gap: .75rem;
+  padding: .85rem 1rem; border: 1px solid #d4c6e1; border-left: 4px solid #7454a1;
+  border-radius: .85rem; background: #f8f5fc; color: #36254a;
+}
+.partial-grades__makeup-banner svg { flex: none; margin-top: .15rem; color: #67448c; }
+.partial-grades__makeup-banner strong { display: block; margin-bottom: .2rem; font-size: .95rem; }
+.partial-grades__makeup-banner p { margin: 0; font-size: .86rem; color: #4d3b63; }
+.partial-grades__student--makeup-enable { grid-template-columns: minmax(0, 1fr); }
+.partial-grades__makeup-toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
+.partial-grades__makeup-toggle {
+  display: grid; gap: .2rem; text-align: left; min-height: 48px; padding: .55rem .75rem;
+  border: 1px solid #c3d1de; border-radius: .65rem; background: #f8fafc;
+  color: #294158; font: inherit; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.partial-grades__makeup-toggle:hover:not(:disabled) { border-color: #8f6bb5; }
+.partial-grades__makeup-toggle:disabled { opacity: .55; cursor: not-allowed; background: #f1f5f9; }
+.partial-grades__makeup-toggle[aria-pressed="true"] {
+  background: #ede6f5; border-color: #67448c; color: #452764;
+  box-shadow: inset 0 0 0 1px #67448c;
+}
+.partial-grades__makeup-toggle-title { font-size: .85rem; font-weight: 800; }
+.partial-grades__makeup-toggle small { font-size: .75rem; color: #526a80; }
+.partial-grades__makeup-toggle[aria-pressed="true"] small { color: #5b3a7e; font-weight: 700; }
+.partial-grades__orig-ref { margin-top: .25rem; font-size: .82rem; color: #4c6076; }
+.partial-grades__makeup-impact[data-improves="true"] { color: #1d6b45; font-weight: 700; }
+.partial-grades__makeup-impact[data-improves="false"] { color: #7a5b24; font-weight: 700; }
+@media (min-width: 760px) {
+  .partial-grades__student--makeup-enable { grid-template-columns: minmax(12rem, 1fr) minmax(18rem, 2fr); align-items: center; }
 }

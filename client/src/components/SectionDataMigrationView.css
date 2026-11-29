@@ -67,7 +67,7 @@
 .data-migration__attendance button[data-status="Falta injustificada"][aria-pressed="true"] { border-color: #bb6a62; background: #fff0ef; color: #983f37; }
 .data-migration__attendance button[data-status="Falta justificada"][aria-pressed="true"] { border-color: #b58a40; background: #fff7e7; color: #7e5d24; }
 .data-migration__attendance > span { grid-column: 1 / -1; color: #5c7689; font-size: .75rem; padding-top: .25rem; }
-.data-migration__save { display: grid; gap: .65rem; position: sticky; bottom: 0; z-index: 2; padding: .9rem; padding-bottom: max(.9rem, env(safe-area-inset-bottom)); border: 1px solid #aac4d5; border-top: 3px solid #397d9c; border-radius: .85rem; background: #fff; box-shadow: 0 -4px 14px #183c530b; }
+.data-migration__save { display: grid; gap: .65rem; position: sticky; bottom: 0; z-index: 20; padding: .9rem; padding-bottom: max(.9rem, env(safe-area-inset-bottom)); border: 1px solid #aac4d5; border-top: 3px solid #397d9c; border-radius: .85rem; background: #fff; box-shadow: 0 -4px 14px #183c530b; }
 .data-migration__save > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
 .data-migration__save-state { flex: 1 1 20rem; }
 .data-migration__save-state strong { display: block; color: #315971; font-size: .85rem; }

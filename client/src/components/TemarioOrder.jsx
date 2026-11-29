@@ -48,10 +48,12 @@ export default function TemarioOrder({ items, noun, itemKey, itemLabel, onSave, 
         ))}
       </ol>
       {error && <p className="user-dialog__error" role="alert">{error}</p>}
-      <div className="temario-inline-actions">
-        <button type="button" className="user-button" disabled={busy} onClick={onCancel}>Cancelar</button>
-        <button type="button" className="user-button user-button--primary" disabled={busy || !ordered.length}
-          onClick={save}>{busy ? "Guardando…" : "Guardar orden"}</button>
+      <div className="temario-sticky-save">
+        <div className="temario-sticky-save__actions">
+          <button type="button" className="user-button" disabled={busy} onClick={onCancel}>Cancelar</button>
+          <button type="button" className="user-button user-button--primary" disabled={busy || !ordered.length}
+            onClick={save}>{busy ? "Guardando…" : "Guardar orden"}</button>
+        </div>
       </div>
     </section>
   );

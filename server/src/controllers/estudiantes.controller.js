@@ -244,6 +244,11 @@ export const sanitizeNotasPayload = (notas = {}) => {
 
     let key = rawKey.trim();
 
+    if (key.startsWith("reposicion_habilitada_examen_semana_")) {
+      if (val === true) cleaned[key] = true;
+      continue;
+    }
+
     // 1. Estandarizar examencito_X a prueba_X
     if (key.startsWith("examencito_")) {
       const semNum = key.replace("examencito_", "");
@@ -646,11 +651,18 @@ export const updateBatchGrades = async (req, res) => {
       if (item.notas && typeof item.notas === "object") {
         item.notas = sanitizeNotasPayload(item.notas);
         for (const [k, v] of Object.entries(item.notas)) {
+          if (k.startsWith("reposicion_habilitada_examen_semana_")) continue;
           const numVal = Number(v);
-          if (/^(manual_|Manual de |prueba_|Prueba de |examen_|primer_examen$|segundo_examen$|tercer_examen$)/.test(k) && !Number.isFinite(numVal)) {
+          if (/^(manual_|Manual de |prueba_|Prueba de |examen_|reposicion_examen_semana_|primer_examen$|segundo_examen$|tercer_examen$)/.test(k) && (typeof v === "boolean" || !Number.isFinite(numVal))) {
             return res.status(400).json({success:false,message:"Las calificaciones deben ser números válidos."});
           }
           if (!isNaN(numVal)) {
+            if (k.startsWith("reposicion_examen_semana_") && (numVal > 20 || numVal < 0)) {
+              return res.status(400).json({
+                success: false,
+                message: `Error académico: La nota de reposición (${numVal}) en la cuenta ${item.numero_cuenta || 'estudiante'} excede el límite permitido (0 a 20 puntos).`
+              });
+            }
             if ((k.startsWith("manual_") || k.startsWith("Manual de ")) && (numVal > 1 || numVal < 0)) {
               return res.status(400).json({
                 success: false,
@@ -661,6 +673,38 @@ export const updateBatchGrades = async (req, res) => {
               return res.status(400).json({
                 success: false,
                 message: `Error académico: La nota de prueba no puede ser mayor a 5 puntos (máximo 5.000). Se recibió ${numVal} para ${k} en la cuenta ${item.numero_cuenta || 'estudiante'}.`
+              });
+            }
+          }
+        }
+
+        const enabledMakeupWeeks = Object.entries(item.notas)
+          .filter(([k, v]) => k.startsWith("reposicion_habilitada_examen_semana_") && v === true)
+          .map(([k]) => Number(k.replace("reposicion_habilitada_examen_semana_", "")))
+          .filter((n) => Number.isFinite(n) && n > 0);
+        if (enabledMakeupWeeks.length > 1) {
+          return res.status(400).json({
+            success: false,
+            message: `Error académico: En la cuenta ${item.numero_cuenta || 'estudiante'} solo se puede habilitar la reposición en un parcial (el de nota más baja).`
+          });
+        }
+        if (enabledMakeupWeeks.length === 1) {
+          const targetSem = enabledMakeupWeeks[0];
+          const weekExamGrades = Object.entries(item.notas)
+            .map(([k, v]) => {
+              const m = /^examen_semana_(\d+)$/.exec(k);
+              return m && v !== undefined && v !== null && v !== "" && Number.isFinite(Number(v))
+                ? { sem: Number(m[1]), val: Number(v) }
+                : null;
+            })
+            .filter(Boolean);
+          if (weekExamGrades.length > 0) {
+            const targetGrade = weekExamGrades.find((g) => g.sem === targetSem);
+            const minGrade = Math.min(...weekExamGrades.map((g) => g.val));
+            if (!targetGrade || targetGrade.val > minGrade) {
+              return res.status(400).json({
+                success: false,
+                message: `Error académico: En la cuenta ${item.numero_cuenta || 'estudiante'} solo se puede habilitar la reposición en el parcial con la nota más baja.`
               });
             }
           }

@@ -220,12 +220,76 @@ export function getCanonicalExamGrade(student = {}, examIndex = 0, examWeek = nu
   return null;
 }
 
+export function getExamMakeupKeys(examWeek = {}) {
+  const semNum = Number(examWeek?.numero_semana);
+  if (!semNum) return { enabledKey: null, gradeKey: null };
+  return {
+    enabledKey: `reposicion_habilitada_examen_semana_${semNum}`,
+    gradeKey: `reposicion_examen_semana_${semNum}`
+  };
+}
+
+export function getCanonicalExamMakeupGrade(student = {}, examWeek = null, customNotas = null) {
+  const notas = customNotas || student?.notas || {};
+  const { gradeKey } = getExamMakeupKeys(examWeek || {});
+  if (!gradeKey) return null;
+  const value = notas[gradeKey];
+  if (value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return null;
+}
+
+export function isExamMakeupEnabled(student = {}, examWeek = null, customNotas = null) {
+  const notas = customNotas || student?.notas || {};
+  const { enabledKey } = getExamMakeupKeys(examWeek || {});
+  if (!enabledKey) return false;
+  return notas[enabledKey] === true || getCanonicalExamMakeupGrade(student, examWeek, customNotas) !== null;
+}
+
+export function getEffectiveExamGrade(originalGrade, makeupGrade) {
+  if (makeupGrade !== null && makeupGrade !== undefined && Number.isFinite(Number(makeupGrade))) {
+    const numMakeup = Number(makeupGrade);
+    if (originalGrade === null || originalGrade === undefined || !Number.isFinite(Number(originalGrade))) {
+      return numMakeup;
+    }
+    return Math.max(Number(originalGrade), numMakeup);
+  }
+  return originalGrade !== undefined && originalGrade !== null && Number.isFinite(Number(originalGrade))
+    ? Number(originalGrade)
+    : null;
+}
+
+/**
+ * Determina qué exámenes parciales son elegibles para reposición:
+ * únicamente el parcial (o parciales empatados) con la nota original más baja registrada.
+ */
+export function getEligibleMakeupExamWeeks(student = {}, examWeeksList = [], customNotas = null) {
+  const weeks = Array.isArray(examWeeksList) ? examWeeksList : [];
+  const graded = [];
+  weeks.forEach((week, index) => {
+    const semNum = Number(week?.numero_semana);
+    if (!semNum) return;
+    const orig = getCanonicalExamGrade(student, index, week, customNotas);
+    if (orig !== null && Number.isFinite(Number(orig))) {
+      graded.push({ semNum, grade: Number(orig) });
+    }
+  });
+  if (graded.length === 0) {
+    return { minGrade: null, eligibleWeeks: new Set() };
+  }
+  const minGrade = Math.min(...graded.map((item) => item.grade));
+  const eligibleWeeks = new Set(graded.filter((item) => item.grade === minGrade).map((item) => item.semNum));
+  return { minGrade, eligibleWeeks };
+}
+
 /**
  * Calcula de manera centralizada y autoritativa el resumen académico de un estudiante.
  * Retorna las notas acumuladas, puntos oro y listas detalladas con coherencia matemática exacta.
  */
-export function calculateStudentAcademicSummary(student = {}, configPuntajes = {}, temario = [], semanasConfig = [], customNotas = null) {
+export function calculateStudentAcademicSummary(student = {}, configPuntajes = {}, temario = [], semanasConfig = [], customNotas = null, options = {}) {
   const notas = customNotas || student?.notas || {};
+  const includeExamMakeups = options?.includeExamMakeups !== false;
 
   // 1. Conteo de temas evaluables con manual
   const evaluableTopics = (temario || []).filter((t) => t.tiene_manual !== false);
@@ -364,11 +428,16 @@ export function calculateStudentAcademicSummary(student = {}, configPuntajes = {
       const { parcialKey, label } = meta;
 
       const rawGrade = getCanonicalExamGrade(student, index, w, customNotas);
-      const numGrade = rawGrade !== null ? Number(rawGrade) : 0;
+      const makeupGrade = getCanonicalExamMakeupGrade(student, w, customNotas);
+      const makeupEnabled = isExamMakeupEnabled(student, w, customNotas);
+      const effectiveGrade = includeExamMakeups ? getEffectiveExamGrade(rawGrade, makeupGrade) : rawGrade;
+      const appliesMakeup = includeExamMakeups && makeupGrade !== null && (rawGrade === null || makeupGrade > rawGrade);
+      const numGrade = effectiveGrade !== null ? Number(effectiveGrade) : 0;
       sumaExamenes += numGrade;
 
       const ptsMax = Number(configPuntajes?.examenes?.[String(semNum)]) ||
         (parcialKey === "I" ? 10 : parcialKey === "II" ? 10 : 15);
+      const makeupKeys = getExamMakeupKeys(w);
 
       examenesList.push({
         id: `exam_sem_${semNum}`,
@@ -380,6 +449,12 @@ export function calculateStudentAcademicSummary(student = {}, configPuntajes = {
         subLabel: `Semana ${semNum} • ${w.parcial || "Examen Parcial"}`,
         parcialKey: parcialKey,
         nota: rawGrade,
+        notaReposicion: makeupGrade,
+        reposicionHabilitada: makeupEnabled,
+        notaEfectiva: effectiveGrade,
+        aplicaReposicion: appliesMakeup,
+        makeupEnabledKey: makeupKeys.enabledKey,
+        makeupGradeKey: makeupKeys.gradeKey,
         ptsMax: ptsMax
       });
     });
@@ -431,6 +506,10 @@ export function sanitizeNotasObject(notas = {}) {
 
   Object.entries(notas).forEach(([key, val]) => {
     if (val === undefined || val === null || val === "") return;
+    if (key.startsWith("reposicion_habilitada_examen_semana_")) {
+      if (val === true) cleaned[key] = true;
+      return;
+    }
 
     // Estandarizar examencito_X -> prueba_X
     if (key.startsWith("examencito_")) {

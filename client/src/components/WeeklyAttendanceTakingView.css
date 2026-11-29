@@ -92,7 +92,7 @@
 .weekly-attendance__status[data-kind="justified"][aria-pressed="true"] { border-color: #a6771f; background: #fff2d3; color: #76520f; }
 .weekly-attendance__status:focus-visible { outline: 2px solid #08749c; outline-offset: 2px; }
 .weekly-attendance__status:disabled { cursor: default; opacity: .65; }
-.weekly-attendance__save { position: sticky; bottom: 0; z-index: 1; display: grid; gap: .5rem; border-block-start: 3px solid #287695; padding-bottom: max(.8rem, env(safe-area-inset-bottom)); box-shadow: 0 -3px 12px #18354a0c; }
+.weekly-attendance__save { position: sticky; bottom: 0; z-index: 20; display: grid; gap: .5rem; border-block-start: 3px solid #287695; padding-bottom: max(.8rem, env(safe-area-inset-bottom)); box-shadow: 0 -3px 12px #18354a0c; }
 .weekly-attendance__save > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .weekly-attendance__save p { font-size: .85rem; color: #425d70; }
 .weekly-attendance__save-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

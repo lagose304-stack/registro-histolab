@@ -2,7 +2,7 @@ import { calculateStudentAcademicSummary } from "./academicEngine.js";
 
 export function buildSectionAwardsRanking(students = [], scores = {}, topics = [], weeks = []) {
   const ranking = students.map(student => {
-    const summary = calculateStudentAcademicSummary(student, scores, topics, weeks);
+    const summary = calculateStudentAcademicSummary(student, scores, topics, weeks, null, { includeExamMakeups: false });
     return {
       ...student,
       cuenta: String(student.numero_cuenta || "").trim(),

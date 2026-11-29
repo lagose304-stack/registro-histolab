@@ -31,7 +31,7 @@ import { exportStyledExcel } from "../utils/exportExcel";
 import { getNavState, setNavState } from "../utils/navigationState";
 import {
   isExamWeek as isExamWeekCore,
-  calculateStudentAcademicSummary, getExamMetadata, getCanonicalExamGrade, getCanonicalManualGrade, getCanonicalQuizGrade, formatGrade as formatGradeValue
+  calculateStudentAcademicSummary, getExamMetadata, getCanonicalExamGrade, getCanonicalExamMakeupGrade, getCanonicalManualGrade, getCanonicalQuizGrade, formatGrade as formatGradeValue
 } from "../utils/academicEngine";
 
 import { getStudentDerechoStatus } from "../utils/gradebookUtils";
@@ -1310,6 +1310,46 @@ export default function SectionGradebookView({
                       </th>
                     ))}
 
+                  {/* Exámenes de Reposición */}
+                  {(activeCategory === "TODAS" || activeCategory === "EXAMENES") &&
+                    currentParcialConfig.examenes.map((ex, idx) => (
+                      <th
+                        key={`rep_${ex.key}`}
+                        style={{
+                          padding: "0.5rem 0.25rem",
+                          background: "#faf5ff",
+                          borderBottom: "2px solid #cbd5e1",
+                          borderRight: idx === currentParcialConfig.examenes.length - 1 ? "2px solid #cbd5e1" : "1px solid #e2e8f0",
+                          minWidth: "48px",
+                          maxWidth: "54px",
+                          width: "50px",
+                          height: "175px",
+                          verticalAlign: "middle",
+                          textAlign: "center"
+                        }}
+                        title={`Reposición ${ex.parcialName || ex.label}`}
+                      >
+                        <div
+                          style={{
+                            writingMode: "vertical-rl",
+                            transform: "rotate(180deg)",
+                            fontSize: "0.73rem",
+                            fontWeight: 800,
+                            color: "#6b21a8",
+                            margin: "0 auto",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            textAlign: "center",
+                            height: "100%",
+                            maxHeight: "165px"
+                          }}
+                        >
+                          {`Rep. ${ex.parcialName || ex.label}`}
+                        </div>
+                      </th>
+                    ))}
+
                   {/* Temas / Manuales dinámicos de la carrera */}
                   {(activeCategory === "TODAS" || activeCategory === "MANUALES") &&
                     currentParcialConfig.temas.map((tema, idx) => {
@@ -1588,6 +1628,44 @@ export default function SectionGradebookView({
                                   {formatGradeValue(gradeVal)}
                                 </span>
                               )}
+                            </td>
+                          );
+                        })}
+
+                      {/* Exámenes de Reposición */}
+                      {(activeCategory === "TODAS" || activeCategory === "EXAMENES") &&
+                        currentParcialConfig.examenes.map((ex, exIdx) => {
+                          const origVal = getCanonicalExamGrade(est, ex.examIndex, ex.examWeek);
+                          const makeupVal = getCanonicalExamMakeupGrade(est, ex.examWeek);
+                          const improves = makeupVal !== null && (origVal === null || makeupVal > origVal);
+
+                          return (
+                            <td
+                              key={`rep_${ex.key}`}
+                              style={{
+                                padding: "0.5rem 0.2rem",
+                                borderRight: exIdx === currentParcialConfig.examenes.length - 1 ? "2px solid #cbd5e1" : "1px solid #e2e8f0",
+                                textAlign: "center",
+                                width: "50px",
+                                background: improves ? "#f0fdf4" : "#faf5ff"
+                              }}
+                              title={
+                                makeupVal === null
+                                  ? "Sin nota de reposición"
+                                  : improves
+                                    ? "Supera la nota original; se suma al total"
+                                    : "Menor o igual a la original; se conserva la nota original en el total"
+                              }
+                            >
+                              <span
+                                style={{
+                                  fontSize: "0.82rem",
+                                  fontWeight: 800,
+                                  color: makeupVal === null ? "#94a3b8" : improves ? "#15803d" : "#64748b"
+                                }}
+                              >
+                                {formatGradeValue(makeupVal)}
+                              </span>
                             </td>
                           );
                         })}
@@ -1963,6 +2041,22 @@ export default function SectionGradebookView({
           </div>
         )}
       </div>
+      {hasUnsavedChanges && (
+        <div className="temario-sticky-save" role="status" style={{ marginTop: "0.75rem" }}>
+          <p>Tienes cambios sin guardar en el cuadro</p>
+          <div className="temario-sticky-save__actions">
+            <button
+              type="button"
+              className="user-button user-button--primary"
+              disabled={savingChanges}
+              onClick={handleSaveAll}
+            >
+              <Save size={16} aria-hidden="true" />
+              <span>{savingChanges ? "Guardando..." : "Guardar Cambios"}</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

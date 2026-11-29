@@ -251,9 +251,11 @@ export default function TemarioScoresWorkspace({ carrera, topics, notify }) {
           </div>
           {saveError && <p className="user-dialog__error" role="alert">{saveError}</p>}
           {saved && <p className="temario-feedback" role="status">Puntajes guardados.</p>}
-          <div className="temario-inline-actions">
-            <button type="button" className="user-button" disabled={saving} onClick={loadData}>Restaurar guardados</button>
-            <button type="submit" className="user-button user-button--primary" disabled={saving}>{saving ? "Guardando…" : "Guardar puntajes"}</button>
+          <div className="temario-sticky-save">
+            <div className="temario-sticky-save__actions">
+              <button type="button" className="user-button" disabled={saving} onClick={loadData}>Restaurar guardados</button>
+              <button type="submit" className="user-button user-button--primary" disabled={saving}>{saving ? "Guardando…" : "Guardar puntajes"}</button>
+            </div>
           </div>
         </form>
       )}

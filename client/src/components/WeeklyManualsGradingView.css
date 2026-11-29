@@ -45,7 +45,7 @@
 .weekly-manuals__grades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .65rem; }
 .weekly-manuals__grades > label { padding: .65rem; border-radius: .6rem; border: 1px solid #cfdee7; background: #f6fafc; }
 .weekly-manuals__grades input { font-size: 1.15rem; font-weight: 750; }
-.weekly-manuals__save { position: sticky; bottom: 0; z-index: 1; display: grid; gap: .5rem; border-block-start: 3px solid #287695; padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
+.weekly-manuals__save { position: sticky; bottom: 0; z-index: 20; display: grid; gap: .5rem; border-block-start: 3px solid #287695; padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
 .weekly-manuals__save > div,
 .weekly-manuals__save > div > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .weekly-manuals__save > div { justify-content: space-between; }

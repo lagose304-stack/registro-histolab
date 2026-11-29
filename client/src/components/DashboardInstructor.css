@@ -1245,6 +1245,19 @@ html:has(.user-dialog[open]) { overflow: hidden; }
 }
 .temario-order li > strong { font-size: .875rem; }
 .temario-order .user-card__avatar { height: 32px; border-radius: .5rem; }
+.temario-sticky-save {
+  position: sticky; bottom: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem;
+  padding: .85rem 1rem; padding-bottom: max(.85rem, env(safe-area-inset-bottom));
+  background: #fff; border: 1px solid #b5c6d4; border-top: 3px solid var(--user-primary, #1f6f8b);
+  border-radius: .85rem; box-shadow: 0 -4px 14px #183c530e;
+}
+.temario-sticky-save > p { margin: 0; font-size: .85rem; font-weight: 700; color: #365064; }
+.temario-sticky-save__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+@media (max-width: 599px) {
+  .temario-sticky-save__actions { width: 100%; }
+  .temario-sticky-save__actions > button { flex: 1 1 auto; }
+}
 .temario-week-card { grid-template-rows: auto auto 1fr auto; }
 .temario-week-card .user-card__actions { grid-row: 4; }
 .temario-week-card h4 { margin-top: .3rem; }

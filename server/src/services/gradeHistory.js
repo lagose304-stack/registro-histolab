@@ -22,11 +22,14 @@ export function localGradeSnapshot(student, topics, weeks) {
   };
 
   for (const [key, value] of Object.entries(notes)) {
-    if (key.endsWith("_real") || key.startsWith("manual_tema_")) continue;
+    if (key.endsWith("_real") || key.startsWith("manual_tema_") || key.startsWith("reposicion_habilitada_")) continue;
     const quiz = /^(?:prueba_|examencito_|Prueba de la semana )(\d+)$/.exec(key);
+    const makeupExam = /^reposicion_examen_semana_(\d+)$/.exec(key);
     if (quiz) {
       const canonical = `prueba_${quiz[1]}`;
       put(canonical, `Prueba · Semana ${quiz[1]}`, notes[canonical] ?? notes[`examencito_${quiz[1]}`] ?? value);
+    } else if (makeupExam) {
+      put(key, `Reposición Examen · Semana ${makeupExam[1]}`, value);
     } else {
       put(key, key.replaceAll("_", " "), value);
     }

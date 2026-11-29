@@ -84,3 +84,5 @@
   .student-grades__week { padding: .65rem; }
   .student-grades__week .student-grades__activity { padding: .7rem; }
 }
+.student-grades__activity[data-type="reposicion"] .student-grades__activity-icon { background: #f3e8ff; color: #6b21a8; }
+.student-grades__makeup-note { display: block; margin-top: .2rem; color: #5b4575; font-size: .74rem; line-height: 1.4; }

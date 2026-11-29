@@ -1541,7 +1541,7 @@ export default function StudentPortalView({ student, notify = () => {}, onActivi
       });
       subtotalPruebas = Math.round(subtotalPruebas * 1000) / 1000;
 
-      const notaExamenNum = examenes.reduce((sum, exam) => sum + (Number(exam.nota) || 0), 0);
+      const notaExamenNum = examenes.reduce((sum, exam) => sum + (Number(exam.notaEfectiva ?? exam.nota) || 0), 0);
 
       const totalPuntosParcial = Math.round((subtotalManuales + subtotalPruebas + (notaExamenNum || 0)) * 1000) / 1000;
       const minSem = weekNums.length > 0 ? Math.min(...weekNums) : null;
