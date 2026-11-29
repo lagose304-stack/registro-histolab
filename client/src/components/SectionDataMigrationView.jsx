@@ -8,7 +8,10 @@ import {
   calculateStudentAcademicSummary,
   getCanonicalManualGrade,
   getCanonicalQuizGrade,
-  getCanonicalExamGrade
+  getCanonicalExamGrade,
+  getCanonicalExamMakeupGrade,
+  getExamMakeupKeys,
+  isExamMakeupEnabled
 } from "../utils/academicEngine";
 
 export default function SectionDataMigrationView({
@@ -260,13 +263,7 @@ export default function SectionDataMigrationView({
     if (!/^\d*(\.\d{0,3})?$/.test(cleanVal)) return;
 
     const numVal = Number(cleanVal);
-    if (numVal > 1 || numVal < 0) {
-      notifyRef.current(
-        `¡Nota fuera de rango! El manual se califica sobre 1 punto máximo (de 0.000 a 1.000). Se rechazó el valor ${cleanVal}.`,
-        "error"
-      );
-      return;
-    }
+    if (numVal < 0) return;
 
     const storedVal = cleanVal.endsWith(".") ? cleanVal : Number(cleanVal);
 
@@ -380,14 +377,7 @@ export default function SectionDataMigrationView({
     if (!/^\d*(\.\d{0,3})?$/.test(cleanVal)) return;
 
     const num1 = Number(cleanVal);
-    // BARRERA ESTRICTA INMEDIATA: Rechazar cualquier valor > 1.000 sin tocar el buffer
-    if (num1 > 1) {
-      notifyRef.current(
-        `¡Nota fuera de rango! En migración, la prueba se evalúa en base a 1 punto máximo (de 0.000 a 1.000). Se rechazó el valor ${cleanVal}.`,
-        "error"
-      );
-      return;
-    }
+    if (num1 < 0) return;
 
     // Solo si es un valor reglamentario (0 <= valor <= 1) actualizamos el buffer de escritura
     setQuizInputBuffer((prev) => ({ ...prev, [numero_cuenta]: cleanVal }));
@@ -513,14 +503,7 @@ export default function SectionDataMigrationView({
     if (!/^\d*(\.\d{0,3})?$/.test(cleanVal)) return;
 
     const numVal = Number(cleanVal);
-    // BARRERA ESTRICTA INMEDIATA: No superar el puntaje máximo asignado a este examen
-    if (numVal > currentExamMaxPoints || numVal < 0) {
-      notifyRef.current(
-        `¡Nota fuera de rango! El ${currentExamInfo.label} tiene un valor reglamentario máximo de ${currentExamMaxPoints} puntos (máx. ${currentExamMaxPoints}.000). Se rechazó el valor ${cleanVal}.`,
-        "error"
-      );
-      return;
-    }
+    if (numVal < 0) return;
 
     const storedVal = cleanVal.endsWith(".") ? cleanVal : Number(cleanVal);
 
@@ -545,6 +528,94 @@ export default function SectionDataMigrationView({
       })
     );
     markChanged(numero_cuenta);
+  };
+
+  const currentExamMakeupKeys = getExamMakeupKeys(currentExamWeek || {});
+
+  const getStudentExamMakeupGrade = (est) => {
+    if (!currentExamMakeupKeys.gradeKey) return "";
+    const raw = est?.notas?.[currentExamMakeupKeys.gradeKey];
+    if (typeof raw === "string" && (raw === "" || raw.endsWith("."))) return raw;
+    const val = getCanonicalExamMakeupGrade(est, currentExamWeek);
+    return val === null || val === undefined ? "" : val;
+  };
+
+  const handleToggleExamMakeupEnabled = (numero_cuenta) => {
+    const { enabledKey, gradeKey } = currentExamMakeupKeys;
+    if (!enabledKey) return;
+    setEstudiantes((prev) =>
+      prev.map((est) => {
+        if (est.numero_cuenta !== numero_cuenta) return est;
+        const currentNotas = { ...(est.notas || {}) };
+        const currentlyEnabled = isExamMakeupEnabled(est, currentExamWeek);
+        if (currentlyEnabled) {
+          delete currentNotas[enabledKey];
+          if (gradeKey) delete currentNotas[gradeKey];
+        } else {
+          currentNotas[enabledKey] = true;
+        }
+        const nextTotal = recalculateTotal(est, currentNotas);
+        return { ...est, notas: currentNotas, total: nextTotal };
+      })
+    );
+    markChanged(numero_cuenta);
+  };
+
+  const handleExamMakeupGradeChange = (numero_cuenta, rawValue) => {
+    const { enabledKey, gradeKey } = currentExamMakeupKeys;
+    if (!gradeKey) return;
+    const cleanVal = String(rawValue).replace(",", ".").replace(/^\./, "0.");
+
+    if (cleanVal === "") {
+      setEstudiantes((prev) =>
+        prev.map((est) => {
+          if (est.numero_cuenta !== numero_cuenta) return est;
+          const currentNotas = { ...(est.notas || {}) };
+          delete currentNotas[gradeKey];
+          const nextTotal = recalculateTotal(est, currentNotas);
+          return { ...est, notas: currentNotas, total: nextTotal };
+        })
+      );
+      markChanged(numero_cuenta);
+      return;
+    }
+
+    if (!/^\d*(\.\d{0,3})?$/.test(cleanVal)) return;
+    const numVal = Number(cleanVal);
+    if (numVal < 0) return;
+
+    const storedVal = cleanVal.endsWith(".") ? cleanVal : Number(cleanVal);
+    setEstudiantes((prev) =>
+      prev.map((est) => {
+        if (est.numero_cuenta !== numero_cuenta) return est;
+        const currentNotas = {
+          ...(est.notas || {}),
+          ...(enabledKey ? { [enabledKey]: true } : {}),
+          [gradeKey]: storedVal
+        };
+        const nextTotal = recalculateTotal(est, currentNotas);
+        return { ...est, notas: currentNotas, total: nextTotal };
+      })
+    );
+    markChanged(numero_cuenta);
+  };
+
+  const handleExamMakeupGradeBlur = (numero_cuenta) => {
+    const { gradeKey } = currentExamMakeupKeys;
+    if (!gradeKey) return;
+    setEstudiantes((prev) =>
+      prev.map((est) => {
+        if (est.numero_cuenta !== numero_cuenta) return est;
+        const val = est.notas?.[gradeKey];
+        if (typeof val === "string" && val.endsWith(".")) {
+          const fixed = Number(val.slice(0, -1));
+          const updatedNotas = { ...(est.notas || {}), [gradeKey]: fixed };
+          const nextTotal = recalculateTotal(est, updatedNotas);
+          return { ...est, notas: updatedNotas, total: nextTotal };
+        }
+        return est;
+      })
+    );
   };
 
   // =========================================================================
@@ -585,13 +656,13 @@ export default function SectionDataMigrationView({
   const handleSaveAll = async () => {
     if (!seccion?.id || loading || loadError || saving || !hasUnsavedChanges) return;
 
-    // 1. Barrera de validación en buffers activos de pruebas semanales
+    // 1. Validar únicamente que los buffers y notas tengan formato numérico no negativo
     for (const [cuenta, bufVal] of Object.entries(quizInputBuffer)) {
       if (bufVal !== "" && bufVal !== undefined && bufVal !== null) {
         const numVal = Number(bufVal);
-        if (isNaN(numVal) || numVal > 1 || numVal < 0) {
+        if (!Number.isFinite(numVal) || numVal < 0) {
           notifyRef.current(
-            `Error al guardar: La nota de prueba para la cuenta ${cuenta} (${bufVal}) no es válida o supera el máximo de 1.000 punto. Por favor corrígela antes de guardar.`,
+            `Error al guardar: La nota de prueba para la cuenta ${cuenta} (${bufVal}) debe ser un número válido mayor o igual a 0.`,
             "error"
           );
           return;
@@ -599,65 +670,20 @@ export default function SectionDataMigrationView({
       }
     }
 
-    // Deducir topes máximos por examen para validar el lote completo
-    const examVals = configPuntajes?.examenes && typeof configPuntajes.examenes === "object"
-      ? Object.values(configPuntajes.examenes).map(Number).filter((n) => !isNaN(n) && n > 0)
-      : [];
-    const defaultExamMax = String(carrera || "").toLowerCase().includes("odonto") ? 15 : 10;
-    const maxEx1 = examVals[0] || defaultExamMax;
-    const maxEx2 = examVals[1] || defaultExamMax;
-    const maxEx3 = examVals[2] || (String(carrera || "").toLowerCase().includes("odonto") ? 15 : 15);
-
-    // 2. Barrera de validación de calificaciones en el listado de estudiantes
     for (const est of estudiantes) {
       if (est.notas && typeof est.notas === "object") {
         for (const [k, v] of Object.entries(est.notas)) {
-          if (v === "" || v === undefined || v === null) continue;
+          if (v === "" || v === undefined || v === null || k.startsWith("reposicion_habilitada_")) continue;
           const numV = Number(v);
           if (isNaN(numV)) continue;
-
-          if (k.startsWith("manual_") && (numV > 1 || numV < 0)) {
+          if (numV < 0) {
             notifyRef.current(
-              `Error al guardar: La nota de manual en ${est.nombre_completo || est.numero_cuenta} (${numV}) está fuera del rango reglamentario (máx. 1.000 pt).`,
-              "error"
-            );
-            return;
-          }
-
-          if (((k.startsWith("prueba_") && !k.endsWith("_real")) || k.startsWith("examencito_")) && (numV > 5 || numV < 0)) {
-            notifyRef.current(
-              `Error al guardar: La nota de prueba en ${est.nombre_completo || est.numero_cuenta} (${numV}) supera el máximo de 5.000 puntos.`,
+              `Error al guardar: La calificación en ${est.nombre_completo || est.numero_cuenta} (${numV}) no puede ser negativa.`,
               "error"
             );
             return;
           }
         }
-      }
-
-      const ex1 = Number(est.primer_examen || 0);
-      const ex2 = Number(est.segundo_examen || 0);
-      const ex3 = Number(est.tercer_examen || 0);
-
-      if (ex1 > maxEx1 || ex1 < 0) {
-        notifyRef.current(
-          `Error al guardar: El I Examen Parcial para ${est.nombre_completo || est.numero_cuenta} (${ex1}) supera el máximo permitido de ${maxEx1} puntos.`,
-          "error"
-        );
-        return;
-      }
-      if (ex2 > maxEx2 || ex2 < 0) {
-        notifyRef.current(
-          `Error al guardar: El II Examen Parcial para ${est.nombre_completo || est.numero_cuenta} (${ex2}) supera el máximo permitido de ${maxEx2} puntos.`,
-          "error"
-        );
-        return;
-      }
-      if (ex3 > maxEx3 || ex3 < 0) {
-        notifyRef.current(
-          `Error al guardar: El III Examen Parcial para ${est.nombre_completo || est.numero_cuenta} (${ex3}) supera el máximo permitido de ${maxEx3} puntos.`,
-          "error"
-        );
-        return;
       }
     }
 
@@ -687,9 +713,9 @@ export default function SectionDataMigrationView({
       setEstudiantes(confirmed);
       savedStudentsRef.current = confirmed;
       setEditedAccounts(new Set());
-      setSaveMessage("Datos migrados y guardados correctamente.");
+      setSaveMessage("Cambios guardados correctamente.");
       setHasUnsavedChanges(false);
-      notifyRef.current("¡Datos migrados y guardados con éxito!", "success");
+      notifyRef.current("¡Cambios guardados con éxito!", "success");
     } catch (err) {
       console.error("Error al guardar migración:", err);
       setSaveError(err.message || "No se pudieron guardar los datos. Tus cambios siguen disponibles para reintentar.");
@@ -732,8 +758,8 @@ export default function SectionDataMigrationView({
       <header className="data-migration__header">
         <div className="data-migration__heading">
           {!hideBackButton && <button type="button" className="user-button user-button--icon" onClick={handleClose} disabled={saving} aria-label="Volver a la sección"><ArrowLeft size={18} /></button>}
-          <div><span className="data-migration__eyebrow">HISTORIAL ACADÉMICO · {seccion?.codigo} · {carrera}</span>
-            <h2 id="data-migration-title">Migrar datos</h2><p>Registra notas y asistencia de periodos anteriores en tu sección.</p>
+          <div><span className="data-migration__eyebrow">CONTROL TOTAL · {seccion?.codigo} · {carrera}</span>
+            <h2 id="data-migration-title">Control total</h2><p>Modifica notas de exámenes, reposiciones, pruebas, manuales y asistencia sin restricciones.</p>
           </div>
         </div>
         <button type="button" className="user-button" disabled={loading || saving || hasUnsavedChanges} title={hasUnsavedChanges ? "Guarda o descarta los cambios antes de actualizar" : "Volver a cargar los datos de la sección"} onClick={loadData}><RefreshCw size={17} className={loading ? "animate-spin" : ""} />Actualizar datos</button>
@@ -741,17 +767,17 @@ export default function SectionDataMigrationView({
       {loading ? <div className="data-migration__empty" role="status"><RefreshCw size={28} className="animate-spin" /><h3>Cargando datos de la sección…</h3></div>
         : loadError ? <div className="data-migration__error" role="alert"><AlertCircle size={22} /><p>{loadError}</p><button type="button" className="user-button" onClick={loadData}>Reintentar</button></div>
         : <>
-          <aside className="data-migration__notice"><Database size={20} /><p><strong>Registro de datos históricos.</strong> Puedes editar cualquier semana desde este módulo, sin depender de las asignaciones semanales. Revisa la categoría y el periodo antes de guardar.</p></aside>
+          <aside className="data-migration__notice"><Database size={20} /><p><strong>Control total sin restricciones.</strong> Puedes editar cualquier semana, calificación, reposición de examen y asistencia sin límites de horario ni reglas reglamentarias.</p></aside>
           <fieldset className="data-migration__workspace" disabled={saving} aria-busy={saving} aria-label="Datos académicos de la sección">
             <div className="data-migration__tabs" role="group" aria-label="Categoría de datos">
               {tabs.map(({ id, label, Icon, detail }) => <button type="button" key={id} aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}><Icon size={21} /><span><strong>{label}</strong><small>{detail}</small></span></button>)}
             </div>
             <div className="data-migration__selection">
-              {activeTab === "examenes" ? <label htmlFor="migration-exam">Parcial a migrar<select id="migration-exam" value={selectedExamParcial} onChange={event => setSelectedExamParcial(event.target.value)}>{Object.entries(examColMap).map(([id, info]) => <option key={id} value={id}>{info.label}</option>)}</select></label>
-                : <label htmlFor="migration-week">Semana a migrar<select id="migration-week" value={selectedSemana} disabled={!displayedWeeksForTab.length} onChange={event => setSelectedSemana(Number(event.target.value))}>{displayedWeeksForTab.length ? displayedWeeksForTab.map(week => <option key={week.numero_semana} value={week.numero_semana}>{getWeekDisplayName(week)}</option>) : <option value={selectedSemana}>Sin semanas disponibles</option>}</select>{displayedWeeksForTab.some(week => week.numero_semana === selectedSemana) && <small className="data-migration__week-description">{getWeekDisplayName(displayedWeeksForTab.find(week => week.numero_semana === selectedSemana))}</small>}</label>}
+              {activeTab === "examenes" ? <label htmlFor="migration-exam">Parcial a editar<select id="migration-exam" value={selectedExamParcial} onChange={event => setSelectedExamParcial(event.target.value)}>{Object.entries(examColMap).map(([id, info]) => <option key={id} value={id}>{info.label}</option>)}</select></label>
+                : <label htmlFor="migration-week">Semana a editar<select id="migration-week" value={selectedSemana} disabled={!displayedWeeksForTab.length} onChange={event => setSelectedSemana(Number(event.target.value))}>{displayedWeeksForTab.length ? displayedWeeksForTab.map(week => <option key={week.numero_semana} value={week.numero_semana}>{getWeekDisplayName(week)}</option>) : <option value={selectedSemana}>Sin semanas disponibles</option>}</select>{displayedWeeksForTab.some(week => week.numero_semana === selectedSemana) && <small className="data-migration__week-description">{getWeekDisplayName(displayedWeeksForTab.find(week => week.numero_semana === selectedSemana))}</small>}</label>}
               <div className="data-migration__scale"><Info size={19} /><div>
-                <strong>{activeTab === "pruebas" ? "Ingresa la nota sobre 1 punto" : activeTab === "manuales" ? "Cada manual se registra sobre 1 punto" : activeTab === "examenes" ? `Máximo del parcial: ${currentExamMaxPoints.toFixed(3)} puntos` : "Marca un estado de asistencia por estudiante"}</strong>
-                <p>{activeTab === "pruebas" ? "La conversión a 5 puntos es automática: 0.800 × 5 = 4.000 pts." : activeTab === "asistencia" ? "Vuelve a tocar el estado seleccionado para dejarlo sin registrar." : "Admite hasta tres decimales. Un campo vacío significa que no hay nota; 0 es una nota registrada."}</p>
+                <strong>{activeTab === "pruebas" ? "Ingresa la nota en base 1 (sin tope)" : activeTab === "manuales" ? "Edición libre de manuales" : activeTab === "examenes" ? `Referencia del parcial: ${currentExamMaxPoints.toFixed(3)} pts (sin límite)` : "Marca un estado de asistencia por estudiante"}</strong>
+                <p>{activeTab === "pruebas" ? "La conversión a base 5 es automática: valor × 5." : activeTab === "asistencia" ? "Vuelve a tocar el estado seleccionado para dejarlo sin registrar." : "Admite hasta tres decimales. Un campo vacío significa que no hay nota; 0 es una nota registrada."}</p>
               </div></div>
             </div>
             <dl className="data-migration__stats">
@@ -774,9 +800,30 @@ export default function SectionDataMigrationView({
                   return <li key={account || index} className="data-migration__student" data-edited={editedAccounts.has(account)}>
                     <div className="data-migration__student-info"><span className="data-migration__avatar">{String(index + 1).padStart(2, "0")}</span><div><h4>{est.nombre_completo || "Estudiante"}</h4><p>Cuenta: {account}</p>{editedAccounts.has(account) && <small>Cambios sin guardar</small>}</div></div>
                     <div className="data-migration__fields">
-                      {activeTab === "manuales" && weekTopics.map((tema, columnIndex) => <label className="data-migration__grade" key={tema.id} htmlFor={`manual-${account}-${tema.id}`}><span>Tema {tema.numero_tema} · {tema.titulo || "Manual"}</span><div><GradeInput max={1} data-grade-row={index} data-grade-column={columnIndex} id={`manual-${account}-${tema.id}`} value={getStudentManualGrade(est, tema)} onInvalidValue={value => handleManualGradeChange(account, tema, value)} onValueChange={value => handleManualGradeChange(account, tema, value)} onBlur={() => handleManualGradeBlur(account, tema)} placeholder="Sin nota" /><small>/ 1.000 pt</small></div></label>)}
-                      {activeTab === "pruebas" && <div className="data-migration__conversion"><label className="data-migration__grade" htmlFor={`quiz-${account}`}><span>Nota original · base 1</span><div><GradeInput max={1} data-grade-row={index} id={`quiz-${account}`} value={getDisplayQuizGrade1Pt(est)} onInvalidValue={value => handleQuizGradeChange(account, value)} onValueChange={value => handleQuizGradeChange(account, value)} onBlur={() => handleQuizGradeBlur(account)} placeholder="Sin nota" /><small>/ 1.000 pt</small></div></label><div className="data-migration__converted"><span>Nota oficial · base 5</span><output htmlFor={`quiz-${account}`}>{quizGrade === "" ? "Sin nota" : `${Number(quizGrade).toFixed(3)} / 5.000 pts`}</output></div></div>}
-                      {activeTab === "examenes" && <label className="data-migration__grade" htmlFor={`exam-${account}`}><span>{currentExamInfo.label}</span><div><GradeInput max={currentExamMaxPoints} data-grade-row={index} id={`exam-${account}`} value={examGrade} onInvalidValue={value => handleExamGradeChange(account, value)} onValueChange={value => handleExamGradeChange(account, value)} onBlur={() => handleExamGradeBlur(account)} placeholder="Sin nota" /><small>/ {currentExamMaxPoints.toFixed(3)} pts</small></div></label>}
+                      {activeTab === "manuales" && weekTopics.map((tema, columnIndex) => <label className="data-migration__grade" key={tema.id} htmlFor={`manual-${account}-${tema.id}`}><span>Tema {tema.numero_tema} · {tema.titulo || "Manual"}</span><div><GradeInput data-grade-row={index} data-grade-column={columnIndex} id={`manual-${account}-${tema.id}`} value={getStudentManualGrade(est, tema)} onInvalidValue={value => handleManualGradeChange(account, tema, value)} onValueChange={value => handleManualGradeChange(account, tema, value)} onBlur={() => handleManualGradeBlur(account, tema)} placeholder="Sin nota" /><small>pts</small></div></label>)}
+                      {activeTab === "pruebas" && <div className="data-migration__conversion"><label className="data-migration__grade" htmlFor={`quiz-${account}`}><span>Nota original · base 1</span><div><GradeInput data-grade-row={index} id={`quiz-${account}`} value={getDisplayQuizGrade1Pt(est)} onInvalidValue={value => handleQuizGradeChange(account, value)} onValueChange={value => handleQuizGradeChange(account, value)} onBlur={() => handleQuizGradeBlur(account)} placeholder="Sin nota" /><small>base 1</small></div></label><div className="data-migration__converted"><span>Nota oficial · base 5</span><output htmlFor={`quiz-${account}`}>{quizGrade === "" ? "Sin nota" : `${Number(quizGrade).toFixed(3)} / 5.000 pts`}</output></div></div>}
+                      {activeTab === "examenes" && (
+                        <div className="data-migration__conversion">
+                          <label className="data-migration__grade" htmlFor={`exam-${account}`}>
+                            <span>{currentExamInfo.label}</span>
+                            <div>
+                              <GradeInput data-grade-row={index} data-grade-column={0} id={`exam-${account}`} value={examGrade} onInvalidValue={value => handleExamGradeChange(account, value)} onValueChange={value => handleExamGradeChange(account, value)} onBlur={() => handleExamGradeBlur(account)} placeholder="Sin nota" />
+                              <small>pts</small>
+                            </div>
+                          </label>
+                          {currentExamWeek && (
+                            <div className="data-migration__grade">
+                              <span>Reposición ({currentExamInfo.label})</span>
+                              <div>
+                                <GradeInput data-grade-row={index} data-grade-column={1} id={`exam-rep-${account}`} value={getStudentExamMakeupGrade(est)} onInvalidValue={value => handleExamMakeupGradeChange(account, value)} onValueChange={value => handleExamMakeupGradeChange(account, value)} onBlur={() => handleExamMakeupGradeBlur(account)} placeholder="Sin nota" />
+                                <button type="button" className="user-button" aria-pressed={isExamMakeupEnabled(est, currentExamWeek)} onClick={() => handleToggleExamMakeupEnabled(account)}>
+                                  {isExamMakeupEnabled(est, currentExamWeek) ? "Habilitada" : "Habilitar"}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {activeTab === "asistencia" && <div className="data-migration__attendance" role="group" aria-label={`Asistencia de ${est.nombre_completo}`}>
                         {[["Asistio", "Asistió"], ["Falta injustificada", "Falta injustificada"], ["Falta justificada", "Falta justificada"]].map(([value, label]) => <button type="button" key={value} aria-pressed={attendance === value} data-status={value} onClick={() => handleAttendanceChange(account, value)}>{attendance === value && <CheckCircle2 size={15} />}{label}</button>)}
                         <span>{attendance ? `Registrado: ${attendance === "Asistio" ? "Asistió" : attendance}` : "Sin asistencia registrada"}</span>
@@ -790,7 +837,7 @@ export default function SectionDataMigrationView({
             {saveError && <p className="data-migration__save-error" role="alert"><AlertCircle size={18} />{saveError}</p>}
             {saveMessage && <p className="data-migration__success" role="status"><CheckCircle2 size={18} />{saveMessage}</p>}
             <div><div className="data-migration__save-state"><strong>{saving ? "Guardando datos…" : hasUnsavedChanges ? `${editedAccounts.size} ${editedAccounts.size === 1 ? "estudiante con cambios" : "estudiantes con cambios"}` : "Sin cambios pendientes"}</strong><p>El guardado incluye las ediciones de todas las categorías y semanas, aunque estén ocultas por la búsqueda.</p></div>
-              <div className="data-migration__save-actions">{hasUnsavedChanges && <button type="button" className="user-button" onClick={discardChanges} disabled={saving}><RotateCcw size={16} />Descartar</button>}<button type="button" className="user-button user-button--primary" onClick={handleSaveAll} disabled={saving || !hasUnsavedChanges || !estudiantes.length}>{saving ? <RefreshCw size={17} className="animate-spin" /> : <Save size={17} />}{saving ? "Guardando…" : "Guardar datos migrados"}</button></div>
+              <div className="data-migration__save-actions">{hasUnsavedChanges && <button type="button" className="user-button" onClick={discardChanges} disabled={saving}><RotateCcw size={16} />Descartar</button>}<button type="button" className="user-button user-button--primary" onClick={handleSaveAll} disabled={saving || !hasUnsavedChanges || !estudiantes.length}>{saving ? <RefreshCw size={17} className="animate-spin" /> : <Save size={17} />}{saving ? "Guardando…" : "Guardar cambios"}</button></div>
             </div>
           </footer>
         </>}

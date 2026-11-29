@@ -18,7 +18,10 @@ import { listManualDates, saveManualDate } from "../controllers/manualsSchedule.
 
 const router = Router();
 
-router.put("/seccion/:seccion_id/migracion", authenticateInstructor, requireCreator, updateBatchGrades);
+router.put("/seccion/:seccion_id/migracion", authenticateInstructor, requireCreator, (req, _res, next) => {
+  req.isControlTotal = true;
+  next();
+}, updateBatchGrades);
 
 router.put("/seccion/:seccion_id/asistencia/:semana", authenticateInstructor, saveWeeklyAttendance);
 router.get("/seccion/:seccion_id/fechas-manuales", authenticateInstructor, listManualDates);
