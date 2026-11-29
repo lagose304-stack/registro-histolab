@@ -24,13 +24,15 @@
 }
 
 .admin-menu {
+  position: fixed;
   inset: 0 auto 0 0;
   margin: 0;
   padding: 0;
-  width: min(26rem, calc(100vw - .75rem));
+  width: min(25rem, calc(100vw - 1.25rem));
   height: 100dvh;
-  max-width: none;
-  max-height: none;
+  max-width: 100%;
+  max-height: 100dvh;
+  box-sizing: border-box;
   border: 0;
   border-right: 1px solid #b7cedb;
   border-radius: 0 1.15rem 1.15rem 0;
@@ -48,9 +50,11 @@ html:has(.admin-menu[open]) { overflow: hidden; }
 .admin-menu__content {
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100%;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .admin-menu__header {
@@ -85,25 +89,32 @@ html:has(.admin-menu[open]) { overflow: hidden; }
 .admin-menu__modules {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #9fbccc #f0f6fa;
-  padding: 1rem .85rem 1.25rem max(.85rem, env(safe-area-inset-left));
+  padding: 1rem max(1rem, env(safe-area-inset-right)) 1.35rem max(1rem, env(safe-area-inset-left));
   scroll-padding-block: .75rem;
 }
 
-.admin-menu__group { display: grid; gap: .35rem; margin-top: 1.25rem; }
-.admin-menu__group h3 { margin: 0 .65rem .25rem; font-size: .72rem; font-weight: 750; letter-spacing: .045em; color: #537084; }
+.admin-menu__group { display: grid; gap: .45rem; margin-top: 1.25rem; min-width: 0; width: 100%; }
+.admin-menu__group h3 { margin: 0 .35rem .25rem; font-size: .72rem; font-weight: 750; letter-spacing: .045em; color: #537084; }
 
 .admin-menu__link {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem;
-  min-height: 72px;
+  min-height: 64px;
+  min-width: 0;
   width: 100%;
-  padding: .7rem .65rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: .7rem .8rem;
   border: 1px solid transparent;
   border-radius: 0.75rem;
   background: #fff;
@@ -113,7 +124,7 @@ html:has(.admin-menu[open]) { overflow: hidden; }
 
 .admin-menu__link > svg { color: #648295; flex: none; }
 .admin-menu__link-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #d3e3ec; border-radius: .7rem; background: #f1f7fb; color: #086383; }
-.admin-menu__link-copy { display: grid; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
+.admin-menu__link-copy { display: grid; gap: .25rem; min-width: 0; overflow-wrap: break-word; }
 .admin-menu__link-copy strong { font-size: .9rem; font-weight: 700; line-height: 1.35; }
 .admin-menu__link-copy small { font-size: .77rem; color: #506c80; line-height: 1.4; }
 .admin-menu__home { border-color: #d3e3ec; }
@@ -1483,6 +1494,9 @@ body:has(.week-definition),
 .academic-events__card { grid-template-rows: auto auto 1fr auto; }
 .academic-events__card h4 { margin-top: .25rem; }
 .academic-events__card .user-badge { display: inline-flex; align-items: center; gap: .25rem; }
+.academic-events__status[data-status="pending"] { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+.academic-events__status[data-status="active"] { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.academic-events__status[data-status="completed"] { background: #eaf5ed; color: #286144; border-color: #b7dec4; }
 .academic-events__card .user-card__actions { grid-row: 4; }
 
 @media (min-width: 36rem) {
@@ -1653,3 +1667,86 @@ body:has(.week-definition),
 .section-team__remove { color: #9b3041; }
 .section-team__empty { padding: .85rem; border: 1px dashed var(--user-line); border-radius: .65rem; color: var(--user-muted); font-size: .875rem; }
 .section-editor-dialog > .section-editor-panel { flex: 1; min-height: 0; max-height: inherit; border-radius: inherit; }
+
+.makeup-week-dialog {
+  width: min(74rem, calc(100vw - 1rem));
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #b5cad8;
+  border-radius: 1rem;
+  box-shadow: 0 20px 50px #10283d36;
+  overflow: hidden;
+}
+.makeup-week-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  background: #fff;
+}
+.makeup-week-dialog .user-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.makeup-week-dialog__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .75rem 1.15rem;
+  border-bottom: 1px solid #d7e3eb;
+  background: #f7fafc;
+}
+.makeup-week-dialog__nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+.makeup-week-dialog__range { margin: 0; font-size: .92rem; font-weight: 800; color: #163b52; text-transform: capitalize; }
+.makeup-week-dialog__filter { display: flex; flex-direction: row; align-items: center; gap: .5rem; }
+.makeup-week-dialog__filter span { font-size: .8rem; white-space: nowrap; }
+.makeup-week-dialog__legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
+  padding: .6rem 1.15rem; border-bottom: 1px solid #e1ebf2; background: #fff; font-size: .78rem;
+}
+.makeup-week-chip {
+  display: inline-flex; align-items: center; padding: .2rem .55rem; border-radius: 999px; font-weight: 700;
+  border: 1px solid #cbd9e4; background: #f1f7fb; color: #184966;
+}
+.makeup-week-chip[data-kind="reposicion"] { background: #e7f6f1; border-color: #9ad4c2; color: #0f675e; }
+.makeup-week-chip[data-kind="examen"] { background: #fef3c7; border-color: #fde68a; color: #92400e; }
+.makeup-week-dialog__note { color: #546e82; }
+.makeup-week-dialog__body { flex: 1; min-height: 0; overflow: auto; padding: .85rem 1rem 1.25rem; }
+.makeup-week-grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd9e4; border-radius: .75rem; }
+.makeup-week-grid { width: 100%; min-width: 54rem; border-collapse: collapse; table-layout: fixed; background: #fff; }
+.makeup-week-grid th, .makeup-week-grid td { border: 1px solid #dce6ee; padding: .45rem; vertical-align: top; text-align: left; }
+.makeup-week-grid thead th {
+  background: #f1f7fb; color: #183d55; font-size: .8rem; font-weight: 800; text-transform: capitalize; text-align: center;
+}
+.makeup-week-grid thead th[data-today="true"] { background: #dff1fa; color: #075985; box-shadow: inset 0 -2px 0 #0284c7; }
+.makeup-week-grid tbody th {
+  width: 6.8rem; background: #f8fafc; color: #365268; font-size: .75rem; font-weight: 750; text-align: center; vertical-align: middle;
+}
+.makeup-week-grid td[data-empty="true"] { background: #fbfdfe; text-align: center; vertical-align: middle; }
+.makeup-week-cell-empty { font-size: .75rem; color: #8ea3b4; font-weight: 600; }
+.makeup-week-cell-list { display: grid; gap: .4rem; list-style: none; margin: 0; padding: 0; }
+.makeup-week-item {
+  display: grid; gap: .2rem; padding: .45rem .5rem; border-radius: .55rem;
+  border: 1px solid #cde0ec; border-left: 4px solid #0369a1; background: #f4f9fc; color: #143347;
+}
+.makeup-week-item[data-career="ENFERMERIA"] { border-left-color: #5148a4; }
+.makeup-week-item[data-career="ODONTOLOGIA"] { border-left-color: #a21caf; }
+.makeup-week-item[data-career="MICROBIOLOGIA"] { border-left-color: #9a4c11; }
+.makeup-week-item[data-career="NUTRICION"] { border-left-color: #475569; }
+.makeup-week-item[data-kind="reposicion"] { background: #e9f8f3; border-color: #9ad4c2; border-left-color: #0f675e; }
+.makeup-week-item[data-kind="examen"] { background: #fff9e6; border-color: #fde68a; border-left-color: #b45309; }
+.makeup-week-item__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .3rem; }
+.makeup-week-item__top strong { font-size: .75rem; line-height: 1.25; }
+.makeup-week-badge {
+  flex: none; padding: .1rem .35rem; border-radius: .35rem; font-size: .64rem; font-weight: 800; text-transform: uppercase;
+}
+.makeup-week-badge[data-kind="reposicion"] { background: #0f675e; color: #fff; }
+.makeup-week-badge[data-kind="examen"] { background: #b45309; color: #fff; }
+.makeup-week-item small { display: flex; align-items: center; gap: .25rem; font-size: .7rem; color: #476277; line-height: 1.25; }
+.makeup-week-item__topic { font-weight: 700; color: #1d4a66; }
+.makeup-week-item__orig { color: #0f675e; font-weight: 600; }

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, Edit3, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "../services/api";
-import { getAcademicDate } from "../../../shared/academicWeek.mjs";
+import { getAcademicDate, getAcademicEventStatus } from "../../../shared/academicWeek.mjs";
 import { addScheduleDays, getPracticeDate, parseScheduleDate, scheduleTimeLabel, scheduleTimeMinutes, scheduleWeekday } from "../../../shared/academicSchedule.mjs";
 import { displaySectionCode, normalizeSectionCareer } from "../../../shared/sectionCode.mjs";
 import TemarioDialog from "./TemarioDialog";
 import WeeklyExamCalendar from "./WeeklyExamCalendar";
+import WeeklyMakeupCalendarDialog from "./WeeklyMakeupCalendarDialog";
 
 const monthFormatter = new Intl.DateTimeFormat("es-HN", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayFormatter = new Intl.DateTimeFormat("es-HN", {
@@ -45,6 +46,7 @@ export default function AcademicEventsView({ career, kind, weeks, notify }) {
   const [draft, setDraft] = useState(null);
   const [replacementMonth, setReplacementMonth] = useState("");
   const [removing, setRemoving] = useState(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [availability, setAvailability] = useState(null);
@@ -263,10 +265,15 @@ export default function AcademicEventsView({ career, kind, weeks, notify }) {
             : "Programa un examen para una sección o para toda la carrera."}</p>
         </div>
         {practice ? (
-          <button type="button" className="user-button user-button--primary"
-            disabled={loading || Boolean(loadError) || !sections.length} onClick={() => openEditor()}>
-            <Plus size={18} aria-hidden="true" /> Programar reposición
-          </button>
+          <div className="temario-inline-actions">
+            <button type="button" className="user-button" onClick={() => setCalendarOpen(true)}>
+              <CalendarDays size={18} aria-hidden="true" /> Calendario de la semana
+            </button>
+            <button type="button" className="user-button user-button--primary"
+              disabled={loading || Boolean(loadError) || !sections.length} onClick={() => openEditor()}>
+              <Plus size={18} aria-hidden="true" /> Programar reposición
+            </button>
+          </div>
         ) : (
           <div className="weekly-exams__controls">
             <label className="user-field weekly-exams__week-picker">Semana de examen
@@ -359,6 +366,8 @@ export default function AcademicEventsView({ career, kind, weeks, notify }) {
             <ul className="user-directory__list">
               {agendaEvents.map(event => {
                 const section = sections.find(item => item.id === event.seccion_id);
+                const eventStatus = practice ? getAcademicEventStatus(event) : null;
+                const isPastMakeup = eventStatus?.key === "completed";
                 return (
                   <li key={event.id} className="user-card academic-events__card">
                     <div>
@@ -368,15 +377,20 @@ export default function AcademicEventsView({ career, kind, weeks, notify }) {
                     <div className="user-card__badges">
                       <span className="user-badge">{section ? `Sección ${displaySectionCode(section.codigo)}` : event.seccion_id ? "Sección vinculada" : "Toda la carrera"}</span>
                       <span className="user-badge"><Clock size={13} aria-hidden="true" /> {timeLabel(event.hora_inicio)} – {timeLabel(event.hora_fin)}</span>
+                      {eventStatus && <span className="user-badge academic-events__status" data-status={eventStatus.key}>{eventStatus.label}</span>}
                     </div>
                     {event.fecha_original && <p className="user-card__hint">Práctica original del {dateLabel(event.fecha_original)}</p>}
-                    <div className="user-card__actions">
-                      <button type="button" className="user-button" onClick={() => openEditor(event)} aria-label={`Editar ${event.titulo}`}><Edit3 size={16} aria-hidden="true" /> Editar</button>
-                      <button type="button" className="user-button user-button--danger" aria-label={`Retirar ${event.titulo}`} onClick={() => {
-                        setError("");
-                        setRemoving(event);
-                      }}><Trash2 size={16} aria-hidden="true" /> Retirar</button>
-                    </div>
+                    {isPastMakeup ? (
+                      <p className="user-card__hint">Solo historial · fecha y horario concluidos.</p>
+                    ) : (
+                      <div className="user-card__actions">
+                        <button type="button" className="user-button" onClick={() => openEditor(event)} aria-label={`Editar ${event.titulo}`}><Edit3 size={16} aria-hidden="true" /> Editar</button>
+                        <button type="button" className="user-button user-button--danger" aria-label={`Retirar ${event.titulo}`} onClick={() => {
+                          setError("");
+                          setRemoving(event);
+                        }}><Trash2 size={16} aria-hidden="true" /> Retirar</button>
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -544,6 +558,7 @@ export default function AcademicEventsView({ career, kind, weeks, notify }) {
           <div className="user-dialog__body"><p>Se retirará <strong>{removing.titulo}</strong> del {dateLabel(removing.fecha)}.</p></div>
         </TemarioDialog>
       )}
+      <WeeklyMakeupCalendarDialog open={calendarOpen} onClose={() => setCalendarOpen(false)} />
     </section>
   );
 }

@@ -167,10 +167,12 @@ export default function DashboardInstructor({ instructor, notify = () => {}, adm
     loadMisSecciones();
   }, [loadMisSecciones]);
 
-  const navigateFromMenu = (moduleId) => {
+  const navigateFromMenu = (moduleId, navExtras = null) => {
     adminMenu.current.close();
     setSelectedCoordinatorSeccion(null);
     setSelectedInstructorSeccion(null);
+    if (navExtras) setNavState(navExtras);
+    else if (moduleId === "week-definition") setNavState({ weekArea: "schedule" });
     setActiveModule(moduleId);
   };
 
@@ -227,7 +229,7 @@ export default function DashboardInstructor({ instructor, notify = () => {}, adm
               <section className="admin-menu__group" key={group.id} aria-labelledby={`admin-group-${group.id}`}>
                 <h3 id={`admin-group-${group.id}`}>{group.label}</h3>
                 {ADMIN_MODULES.filter(module => module.group === group.id).map(({ id, label, description, Icon }) => (
-                  <button key={id} type="button" className="admin-menu__link" aria-current={activeModule === id ? "page" : undefined} onClick={() => navigateFromMenu(id)}>
+                  <button key={id} type="button" className="admin-menu__link" aria-current={activeModule === id && !(id === "week-definition" && getNavState().weekArea === "reposicion") ? "page" : undefined} onClick={() => navigateFromMenu(id)}>
                     <span className="admin-menu__link-icon"><Icon size={21} aria-hidden="true" /></span>
                     <span className="admin-menu__link-copy"><strong>{label}</strong><small>{description}</small></span>
                     <ChevronRight size={17} aria-hidden="true" />
@@ -235,6 +237,35 @@ export default function DashboardInstructor({ instructor, notify = () => {}, adm
                 ))}
               </section>
             ))}
+            <section className="admin-menu__group" aria-labelledby="admin-group-quick-makeups">
+              <h3 id="admin-group-quick-makeups">Accesos rápidos</h3>
+              <button
+                type="button"
+                className="admin-menu__link"
+                aria-current={activeModule === "week-definition" && getNavState().weekArea === "reposicion" ? "page" : undefined}
+                onClick={() => navigateFromMenu("week-definition", { weekArea: "reposicion" })}
+              >
+                <span className="admin-menu__link-icon"><Clock size={21} aria-hidden="true" /></span>
+                <span className="admin-menu__link-copy">
+                  <strong>Reponer práctica (sección)</strong>
+                  <small>Programa reposición para una sección completa.</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="admin-menu__link"
+                aria-current={activeModule === "student-makeups" ? "page" : undefined}
+                onClick={() => navigateFromMenu("student-makeups")}
+              >
+                <span className="admin-menu__link-icon"><CalendarCheck size={21} aria-hidden="true" /></span>
+                <span className="admin-menu__link-copy">
+                  <strong>Reponer práctica (individual)</strong>
+                  <small>Gestiona la reposición de un estudiante.</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+            </section>
           </nav>
           <footer className="admin-menu__footer">
             <span className="admin-menu__avatar" aria-hidden="true">{fullName.slice(0, 1).toLocaleUpperCase("es")}</span>
@@ -270,6 +301,7 @@ export default function DashboardInstructor({ instructor, notify = () => {}, adm
         {menu}
         <ActiveView
           currentInstructor={instructor}
+          initialArea={activeModule === "week-definition" ? (getNavState().weekArea || "schedule") : undefined}
           onClose={() => setActiveModule(null)}
           onOpenTemario={career => {
             setNavState({ temarioCarrera: career, temarioArea: "weeks" });

@@ -15,9 +15,12 @@ const AREAS = [
 ];
 const breakDateFormat = new Intl.DateTimeFormat("es-HN", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export default function WeekDefinitionView({ currentInstructor, onClose, onOpenTemario, notify = () => {} }) {
+export default function WeekDefinitionView({ currentInstructor, onClose, onOpenTemario, initialArea = null, notify = () => {} }) {
   const [career, setCareer] = useState(CAREERS[0]);
-  const [area, setArea] = useState("schedule");
+  const [area, setArea] = useState(() => initialArea || "schedule");
+  useEffect(() => {
+    if (initialArea) setArea(initialArea);
+  }, [initialArea]);
   const [weeks, setWeeks] = useState([]);
   const [savedWeeks, setSavedWeeks] = useState([]);
   const [today, setToday] = useState(getAcademicDate);

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { supabase, isSupabaseConfigured } from "../db/supabase.js";
 import { getLocalSchedulingSections } from "./secciones.controller.js";
 import { getLocalSchedulingWeeks } from "./semanas.controller.js";
+import { hasAcademicEventEnded } from "../../../shared/academicWeek.mjs";
 import { normalizeSectionCareer } from "../../../shared/sectionCode.mjs";
 import { canViewSection } from "../../../shared/sectionAccess.mjs";
 import {
@@ -324,8 +325,13 @@ export async function saveExamBatch(req, res) {
 export async function saveAgendaEvent(req, res) {
   try {
     const id = req.params.id;
+    const previous = id ? await getAgendaEvent(id) : null;
+    if (id && !previous) throw new AgendaError(404, "La actividad ya no existe.");
+    if (previous?.tipo === "reposicion" && hasAcademicEventEnded(previous)) {
+      throw new AgendaError(409, "Esta reposición ya pasó de fecha y horario y quedó solo como historial.");
+    }
     const event = await validateEvent(req.body || {}, id);
-    if (id && event.tipo === "reposicion") await checkRestoredPractice(await getAgendaEvent(id), event);
+    if (id && event.tipo === "reposicion") await checkRestoredPractice(previous, event);
     if (usingDatabase) {
       const query = id
         ? supabase.from(TABLE).update(event).eq("id", id).eq("carrera", event.carrera).eq("tipo", event.tipo)
@@ -360,7 +366,12 @@ export async function saveAgendaEvent(req, res) {
 export async function deleteAgendaEvent(req, res) {
   try {
     const { id } = req.params;
-    await checkRestoredPractice(await getAgendaEvent(id));
+    const previous = await getAgendaEvent(id);
+    if (!previous) throw new AgendaError(404, "La actividad ya no existe.");
+    if (previous.tipo === "reposicion" && hasAcademicEventEnded(previous)) {
+      throw new AgendaError(409, "Esta reposición ya pasó de fecha y horario y quedó solo como historial.");
+    }
+    await checkRestoredPractice(previous);
     if (usingDatabase) {
       const { data, error } = await supabase.from(TABLE).delete().eq("id", id).select("id").maybeSingle();
       if (error) throw error;
