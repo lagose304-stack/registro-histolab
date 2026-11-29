@@ -55,9 +55,9 @@ const SECTION_MODULE_GROUPS = [
     ]
   },
   {
-    id: "data", title: "Datos de la sección", hint: "Importa registros académicos.",
+    id: "data", title: "Datos de la sección", hint: "Modifica registros académicos.",
     modules: [
-      { id: "migrar_datos", label: "Migrar datos", description: "Importa notas, exámenes y asistencia.", Icon: Database, creatorOnly: true }
+      { id: "migrar_datos", label: "Control total", description: "Modifica notas de exámenes, pruebas, manuales y asistencia.", Icon: Database, creatorOnly: true }
     ]
   }
 ];
@@ -204,35 +204,55 @@ export default function CoordinatorSectionView({
 
       {activeModule === "matricula" ? (
         <SectionStudentsView seccion={seccion} hideBackButton hideGradebook notify={notify} />
-      ) : !activeModule && SECTION_MODULE_GROUPS.map(({ id, title, hint, modules }) => {
-        const visibleModules = modules.filter(canAccessModule);
-        if (!visibleModules.length) return null;
+      ) : !activeModule && (() => {
+        const renderGroup = ({ id, title, hint, modules }) => {
+          const visibleModules = modules.filter(canAccessModule);
+          if (!visibleModules.length) return null;
+          return (
+            <section className="section-panel__group" data-group={id} aria-labelledby={`section-panel-${id}`} key={id}>
+              <div className="section-panel__group-heading">
+                <h2 id={`section-panel-${id}`}>{title}</h2>
+                <p>{hint}</p>
+              </div>
+              <ul className="section-panel__modules" data-count={visibleModules.length}>
+                {visibleModules.map(({ id: moduleId, label, description, Icon }) => (
+                  <li key={moduleId}>
+                    <button type="button" className="section-panel__module" data-module={moduleId} onClick={() => {
+                      if (moduleId === "control_en_vivo") setLiveQuizInitialSemana(null);
+                      setActiveModule(moduleId);
+                    }}>
+                      <span className="section-panel__module-icon"><Icon size={20} aria-hidden="true" /></span>
+                      <span className="section-panel__module-text">
+                        <strong>
+                          {label}
+                          {moduleId === "control_en_vivo" && <span className="section-panel__live-pill">En vivo</span>}
+                        </strong>
+                        <small>{description}</small>
+                      </span>
+                      <ChevronRight size={17} aria-hidden="true" className="section-panel__module-arrow" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        };
+
+        const primaryGroups = SECTION_MODULE_GROUPS.filter(g => g.id === "general" || g.id === "weekly");
+        const secondaryGroups = SECTION_MODULE_GROUPS.filter(g => g.id === "tools" || g.id === "data")
+          .filter(g => g.modules.some(canAccessModule));
+
         return (
-          <section className="section-panel__group" aria-labelledby={`section-panel-${id}`} key={id}>
-            <div className="section-panel__group-heading">
-              <h2 id={`section-panel-${id}`}>{title}</h2>
-              <p>{hint}</p>
-            </div>
-            <ul className="section-panel__modules">
-              {visibleModules.map(({ id: moduleId, label, description, Icon }) => (
-                <li key={moduleId}>
-                  <button type="button" className="section-panel__module" onClick={() => {
-                    if (moduleId === "control_en_vivo") setLiveQuizInitialSemana(null);
-                    setActiveModule(moduleId);
-                  }}>
-                    <span className="section-panel__module-icon"><Icon size={20} aria-hidden="true" /></span>
-                    <span className="section-panel__module-text">
-                      <strong>{label}</strong>
-                      <small>{description}</small>
-                    </span>
-                    <ChevronRight size={17} aria-hidden="true" className="section-panel__module-arrow" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <>
+            {primaryGroups.map(renderGroup)}
+            {secondaryGroups.length > 0 && (
+              <div className="section-panel__lower-groups" data-cols={secondaryGroups.length}>
+                {secondaryGroups.map(renderGroup)}
+              </div>
+            )}
+          </>
         );
-      })}
+      })()}
 
       {activeModule === "calificaciones" && (
         <SectionGradebookView
