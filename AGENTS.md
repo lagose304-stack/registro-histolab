@@ -29,3 +29,5 @@ Consulta el esquema y las migraciones pertinentes antes de cambiar formatos pers
 ## Historial y mantenimiento
 
 El historial reciente usa prefijos como `feat:`, `fix:`, `style:` y `chore:`, con descripciones en español. Actualiza el mapa cuando un cambio mueva responsabilidades, altere un flujo o introduzca una fuente de datos.
+
+Cuando el usuario pida subir los cambios (o "subir en línea"), se debe hacer push a GitHub incluyendo la rama `main` para que GitHub Actions ejecute tanto `validate` como `deploy` y se actualice el sitio en Cloudflare.
